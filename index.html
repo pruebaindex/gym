@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>IronPulse Gym · Portal</title>
 <link rel="manifest" href="manifest.webmanifest">
+<script>
+window.__dip=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__dip=e});
+if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})});
+</script>
 <meta name="theme-color" content="#e8590c">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -89,7 +94,7 @@ td small{color:var(--muted)}
     <label for="u">Usuario o correo</label><input id="u" autocomplete="username" placeholder="ej. carlos">
     <label for="p">Contraseña</label><input id="p" type="password" autocomplete="current-password">
     <button class="btn full" id="go">Entrar</button>
-    <button class="btn ghost full hidden" id="inst" style="margin-top:10px">📲 Instalar la app</button>
+    <button class="btn ghost full" id="inst" style="margin-top:10px">📲 Instalar la app</button>
     <div class="err" id="err"></div>
     <div class="muted hidden" id="iosh">En iPhone: abre esta página en Safari, toca Compartir y elige “Agregar a pantalla de inicio”.</div>
     <div class="setup hidden" id="setup"><b>Falta configurar Firebase.</b> Abre este archivo y pega tus datos en la sección CONFIGURACIÓN (arriba del script).</div>
@@ -196,12 +201,14 @@ const view=v=>{['login','admin','member'].forEach(s=>$(s).classList.toggle('hidd
 const fail=e=>alert('No se pudo guardar: '+(e&&e.code==='permission-denied'?'sin permiso (revisa las reglas de Firestore).':(e&&e.message)||e));
 
 /* ---------- App instalable (PWA) ---------- */
-let dip=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('inst').classList.remove('hidden')});
+const ua=navigator.userAgent,IOS=/iphone|ipad|ipod/i.test(ua),AND=/android/i.test(ua);
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('inst').classList.add('hidden');
 window.addEventListener('appinstalled',()=>$('inst').classList.add('hidden'));
-$('inst').onclick=async()=>{if(!dip)return;dip.prompt();try{await dip.userChoice}catch(x){}dip=null;$('inst').classList.add('hidden')};
-if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!navigator.standalone)$('iosh').classList.remove('hidden');
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+$('inst').onclick=async()=>{
+  const d=window.__dip;
+  if(d){d.prompt();try{await d.userChoice}catch(x){}window.__dip=null;return}
+  $('iosh').textContent=IOS?'En iPhone: abre esta página en Safari, toca Compartir y elige “Agregar a pantalla de inicio”.':AND?'En Android: toca los tres puntos ⋮ del navegador y elige “Instalar aplicación” o “Agregar a pantalla principal”.':'En la computadora: usa Chrome o Edge y busca el icono de instalar en la barra de direcciones, o el menú ⋮ → “Instalar IronPulse Gym”.';
+  $('iosh').classList.remove('hidden')};
 
 /* ---------- Sesión ---------- */
 async function enter(){
