@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>IronPulse Gym · Portal</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e8590c">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="IronPulse">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{--bg:#f4f5f7;--card:#fff;--text:#14171c;--muted:#6b7280;--line:#e5e7eb;--brand:#e8590c;--brand2:#ff8a3d;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--side:#14171c}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1013;--card:#171a1f;--text:#f1f3f5;--muted:#9aa3af;--line:#262b33;--side:#0a0b0d}}
@@ -28,7 +36,7 @@ input:focus,select:focus{outline:2px solid var(--brand);border-color:transparent
 .btn:disabled{opacity:.6;cursor:wait}
 .err{color:var(--bad);font-size:.88rem;margin-top:10px;min-height:1.2em}
 .setup{margin-top:16px;padding:13px;border:1px solid var(--warn);border-radius:10px;font-size:.85rem;color:var(--warn)}
-header{background:var(--side);color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+header{background:var(--side);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) 24px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
 .who{display:flex;align-items:center;gap:12px;font-size:.9rem}
 .who button{background:none;border:1px solid #3a4049;color:#fff;border-radius:8px;padding:7px 14px;cursor:pointer}
 main{max-width:1050px;margin:0 auto;padding:26px 18px 60px}
@@ -58,10 +66,9 @@ td small{color:var(--muted)}
 .days div.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-weight:700}.days div.hd{background:none;aspect-ratio:auto;font-weight:700}
 .alert{margin-top:16px;padding:13px 17px;border-radius:12px;font-size:.9rem}
 .s12{grid-column:span 12}.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:0 12px}.pt{font-size:.82rem}.pt td,.pt th{padding:8px 10px;text-align:right}.pt td:first-child,.pt th:first-child{text-align:left}.pt tr.tot td{font-weight:700;border-bottom:0}
-.stage{background:radial-gradient(ellipse at 50% 38%,#14181d 0%,#000 75%);border-radius:16px;overflow:hidden}.stage svg{display:block;margin:0 auto;width:100%;max-width:400px}
-.mz{cursor:pointer;fill:rgba(255,255,255,.001);stroke:none;stroke-linejoin:round;transition:fill .2s}.mz:hover{fill:rgba(255,255,255,.12)}
-.mz.on{fill:rgba(255,138,61,.34);filter:drop-shadow(0 0 7px rgba(255,138,61,.7))}.mz.on:hover{fill:rgba(255,138,61,.5)}
-.mz.sel{stroke:#fff;stroke-width:2.4;fill:rgba(255,138,61,.5)}
+.stage{background:radial-gradient(ellipse at 50% 30%,#262c36 0%,#0a0c10 78%);border-radius:16px;overflow:hidden}.stage svg{display:block;margin:0 auto;width:100%;max-width:400px}
+.mz{cursor:pointer;transition:filter .2s}.mz.on{filter:drop-shadow(0 0 5px #ff8a3d)}.mz:hover{filter:brightness(1.18) drop-shadow(0 0 8px #ff8a3d)}
+.mz path,.bm path{stroke:#e6cdb6;stroke-width:1.3;stroke-linejoin:round}.mz.sel path{stroke:#fff;stroke-width:2.6}
 .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:14px}.chip{border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer}.chip.sel{border-color:var(--brand);background:#e8590c14}.chip span{font-size:.78rem;color:var(--muted)}.chip b{display:block;font-size:1.05rem}.chip small{color:var(--brand)}
 .vt{display:flex;justify-content:center;gap:6px;margin-bottom:8px}.vt button{border:1px solid var(--line);background:none;color:var(--text);padding:6px 18px;border-radius:99px;cursor:pointer;font-weight:600}.vt button.on{background:var(--brand);border-color:var(--brand);color:#fff}
 #modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:20;padding:16px}
@@ -82,7 +89,9 @@ td small{color:var(--muted)}
     <label for="u">Usuario o correo</label><input id="u" autocomplete="username" placeholder="ej. carlos">
     <label for="p">Contraseña</label><input id="p" type="password" autocomplete="current-password">
     <button class="btn full" id="go">Entrar</button>
+    <button class="btn ghost full hidden" id="inst" style="margin-top:10px">📲 Instalar la app</button>
     <div class="err" id="err"></div>
+    <div class="muted hidden" id="iosh">En iPhone: abre esta página en Safari, toca Compartir y elige “Agregar a pantalla de inicio”.</div>
     <div class="setup hidden" id="setup"><b>Falta configurar Firebase.</b> Abre este archivo y pega tus datos en la sección CONFIGURACIÓN (arriba del script).</div>
   </div></div>
 </section>
@@ -186,6 +195,14 @@ const st=m=>{const l=diff(m.end,TODAY);return{l,t:l<0?'Vencida':l<=7?'Por vencer
 const view=v=>{['login','admin','member'].forEach(s=>$(s).classList.toggle('hidden',s!==v));window.scrollTo(0,0)};
 const fail=e=>alert('No se pudo guardar: '+(e&&e.code==='permission-denied'?'sin permiso (revisa las reglas de Firestore).':(e&&e.message)||e));
 
+/* ---------- App instalable (PWA) ---------- */
+let dip=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('inst').classList.remove('hidden')});
+window.addEventListener('appinstalled',()=>$('inst').classList.add('hidden'));
+$('inst').onclick=async()=>{if(!dip)return;dip.prompt();try{await dip.userChoice}catch(x){}dip=null;$('inst').classList.add('hidden')};
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!navigator.standalone)$('iosh').classList.remove('hidden');
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+
 /* ---------- Sesión ---------- */
 async function enter(){
   const raw=$('u').value.trim().toLowerCase(),p=$('p').value,btn=$('go');
@@ -266,36 +283,45 @@ function bodyChart(pr){
   const col=k=>pr.filter(p=>p[k]!=null).map(p=>Number(p[k]));
   const Z=[['ch','Pecho / espalda'],['sh','Hombros'],['ar','Brazo'],['wa','Cintura'],['hi','Cadera / glúteos'],['th','Muslo'],['ca','Pantorrilla']];
   if(!Z.some(z=>col(z[0]).length))return '<div class="muted">Aún no hay medidas corporales registradas.</div>';
-  const mr=d=>'<path d="'+d+'"/><path transform="translate(400 0) scale(-1 1)" d="'+d+'"/>',M=a=>a.map(mr).join(''),O=a=>a.map(d=>'<path d="'+d+'"/>').join('');
-  const SH='M124 150 Q94 154 87 186 Q84 206 90 224 Q108 218 120 214 Q122 180 138 160 Z',
-   AR='M92 226 Q82 250 76 294 Q70 320 66 338 L96 342 Q100 326 108 300 Q114 262 122 224 Z',
-   CALF='M140 590 Q132 624 138 662 Q146 690 150 700 L178 704 Q184 662 186 624 Q186 600 180 586 Z';
-  const F={ch:['M200 160 Q170 152 144 164 Q130 176 134 200 Q142 226 168 232 Q190 232 200 226 Z'],sh:[SH],ar:[AR],
-   wa:['M200 238 L156 238 Q148 296 152 340 Q152 362 148 374 Q172 392 200 398 Z'],
-   hi:['M148 374 Q134 398 130 424 Q128 440 134 452 L170 450 Q184 444 199 436 Q172 412 148 374 Z'],
-   th:['M134 452 Q126 490 128 530 Q130 552 136 562 L182 566 Q184 548 186 520 Q190 474 199 436 Q184 444 170 450 Z'],ca:[CALF]};
-  const B={ch:['M200 112 Q168 126 134 152 Q150 190 182 232 Q196 244 200 262 Z','M134 214 Q142 270 170 322 Q186 334 200 336 L200 262 Q182 232 150 190 Z'],sh:[SH],ar:[AR],
-   wa:['M200 262 Q182 270 170 322 Q158 340 154 372 Q176 388 200 392 Z'],
-   hi:['M200 396 Q160 388 138 410 Q130 440 150 458 Q180 468 199 452 Z'],
-   th:['M138 462 Q130 500 134 540 Q136 556 142 566 Q164 576 182 566 Q186 530 190 490 Q196 470 199 456 Q176 468 150 462 Z'],ca:[CALF]};
-  const OUT=['M186 102 L184 126 Q150 134 124 150 Q94 154 87 186 Q82 230 74 292 Q70 318 64 338 Q52 392 44 448','M134 214 Q116 260 108 300 Q100 326 96 342 Q82 396 68 448',
-   'M134 214 Q142 270 152 330 Q152 372 142 410 Q128 440 126 480 Q122 520 134 560 Q142 582 138 622 Q132 662 150 700','M198 434 Q190 474 188 520 Q184 548 182 566 Q190 590 186 622 Q180 660 178 704',
-   'M150 700 Q146 724 142 738 Q136 750 146 754 Q166 758 184 746 Q184 726 178 704','M200 20 C216 20 229 32 229 54 C229 74 222 92 210 102 Q205 107 200 107','M229 56 Q238 58 237 70 Q236 78 230 78',
-   'M44 448 Q32 462 30 484 Q30 500 36 512 M36 512 Q40 518 44 508 L46 490 M46 490 L48 514 Q52 520 55 510 L56 490 M56 490 L60 512 Q64 517 66 508 L64 484 Q70 468 68 450'];
-  const DF=['M138 160 Q116 176 118 214','M198 144 Q168 146 142 158','M200 160 Q170 152 144 164 Q130 176 134 200 Q142 226 168 232 Q190 232 200 226','M136 238 L150 244','M134 250 L150 256',
-   'M162 246 Q180 242 198 246 L198 272 Q180 276 162 272 Z','M162 278 Q180 274 198 278 L198 304 Q180 308 162 304 Z','M162 310 Q180 306 198 310 L198 334 Q180 338 162 334 Z','M164 340 Q182 344 198 340',
-   'M152 246 Q146 300 152 340','M146 372 Q170 412 199 434','M112 232 Q98 270 92 312','M88 350 Q76 392 62 440','M170 440 Q160 500 164 556','M146 436 Q138 500 146 556','M184 500 Q192 540 180 566 Q174 540 184 500 Z',
-   'M152 574 a12 14 0 1 0 24 0 a12 14 0 1 0 -24 0 Z','M150 558 Q164 548 178 558','M152 600 Q146 640 152 690','M172 596 Q176 640 170 692','M184 58 Q191 54 197 58 Q191 62 184 58 Z','M182 50 Q190 46 198 50','M196 82 Q200 85 204 82','M199 64 L196 80'];
-  const DB=['M138 160 Q116 176 118 214','M200 112 Q168 126 134 152','M134 152 Q150 190 182 232 Q196 244 200 262','M142 176 Q150 200 166 214','M130 192 Q140 202 148 214','M134 214 Q142 270 170 322 Q186 334 200 336',
-   'M112 232 Q98 270 92 312','M88 350 Q76 392 62 440','M200 396 Q160 388 138 410','M138 412 Q132 440 150 458 Q180 468 199 452','M170 470 Q164 520 170 560','M150 468 Q144 520 152 560','M150 566 Q166 576 182 566',
-   'M150 590 Q140 630 152 690','M172 590 Q184 630 172 692','M162 596 Q160 640 162 692'];
-  const view=(w,K,D,mid)=>'<svg data-w="'+w+'" viewBox="0 0 400 770" class="'+(w==='b'?'hidden':'')+'"><defs><radialGradient id="fl'+w+'"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse cx="200" cy="758" rx="130" ry="9" fill="url(#fl'+w+')"/>'+
-   Object.keys(K).map(k=>'<g class="mz'+(col(k).length?' on':'')+'" data-k="'+k+'">'+M(K[k])+'</g>').join('')+
-   '<g fill="none" stroke="#f4f4f4" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"><g stroke-width="1.8" style="filter:drop-shadow(0 0 2px rgba(255,255,255,.4))">'+M(OUT)+'</g><g stroke-width="1.2" opacity=".78">'+M(D)+'<path d="'+mid+'"/></g></g></svg>';
+  const mr=d=>'<path d="'+d+'"/><path transform="translate(400 0) scale(-1 1)" d="'+d+'"/>',M=a=>a.map(mr).join('');
+  const SH='M118 150 Q92 156 84 184 Q80 208 90 226 Q108 214 118 190 Q124 170 118 150 Z',
+   AR=['M104 226 Q86 250 76 296 Q72 322 80 332 Q94 320 100 290 Q108 256 112 232 Z','M92 238 Q80 270 70 306 Q66 326 72 334 Q76 300 88 262 Z'],
+   FA=['M70 338 Q54 376 44 428 Q42 442 50 446 Q60 400 78 350 Z','M84 342 Q70 384 58 436 Q60 448 68 446 Q84 400 96 352 Z'],
+   HAND='M42 446 Q26 470 30 498 Q38 514 50 502 Q58 486 68 454 Z',FOOT='M156 700 Q150 722 150 738 Q166 748 186 738 Q184 716 178 700 Z';
+  const F={ch:['M198 156 Q170 150 142 160 Q128 172 130 196 Q134 224 160 232 Q186 236 198 226 Z'],sh:[SH],ar:AR,
+   wa:['M161 244 Q178 238 198 244 L198 268 Q178 272 161 268 Z','M161 272 Q178 276 198 272 L198 296 Q178 300 161 296 Z','M161 300 Q178 304 198 300 L198 324 Q178 328 161 324 Z','M162 328 Q178 332 198 328 L198 352 Q180 356 163 352 Z','M164 356 Q182 360 198 356 L198 404 Q180 394 168 372 Z','M138 252 Q128 280 130 330 Q136 352 150 360 L158 330 Q150 296 150 258 Z'],
+   hi:['M144 350 Q130 358 126 384 Q128 406 142 412 Q150 394 152 370 Z'],
+   th:['M172 418 Q160 450 160 500 Q164 540 170 552 Q178 540 182 500 Q184 450 178 420 Z','M150 420 Q136 460 138 520 Q142 548 160 556 Q158 520 160 470 Q162 440 160 424 Z','M184 470 Q190 510 188 540 Q186 556 176 558 Q172 540 176 500 Q178 480 184 470 Z'],
+   ca:['M146 580 Q136 610 140 650 Q148 664 160 650 Q160 620 158 584 Z','M180 584 Q192 610 190 650 Q184 660 176 650 Q178 620 176 586 Z']};
+  const FB=FA.concat(['M184 104 L170 128 L178 138 L192 118 Z','M168 128 Q140 134 118 150 L128 160 Q150 146 176 140 Z','M132 232 L146 238 L144 250 L130 246 Z','M152 410 Q172 450 186 500 L192 496 Q176 446 158 408 Z','M198 418 Q186 440 184 470 L190 470 Q196 450 198 440 Z','M164 584 Q166 630 168 690 L176 690 Q178 630 176 584 Z']);
+  const B={ch:['M200 108 Q168 122 138 148 Q148 180 172 206 Q190 226 200 250 Z','M130 200 Q124 240 150 290 Q172 320 190 330 L194 290 Q170 260 160 214 Q150 190 130 200 Z','M120 170 Q132 164 148 176 Q154 196 150 214 Q130 206 118 192 Z'],sh:[SH],ar:AR,
+   wa:['M198 250 Q184 262 184 310 Q186 350 198 380 Z','M168 296 Q158 316 160 356 L176 360 Q172 330 176 300 Z'],
+   hi:['M198 384 Q168 372 146 394 Q134 424 150 452 Q178 460 198 440 Z','M146 376 Q132 388 134 408 Q144 396 160 388 Z'],
+   th:['M150 456 Q140 500 144 540 Q152 556 166 552 Q168 510 166 462 Z','M170 458 Q166 506 170 552 Q186 552 188 540 Q194 500 188 458 Q180 450 170 458 Z'],
+   ca:['M146 574 Q134 610 142 650 Q154 664 164 646 Q166 610 162 576 Z','M168 574 Q166 612 168 650 Q182 666 192 648 Q200 610 188 574 Z']};
+  const BB=FA.concat(['M150 650 Q154 676 164 696 L184 696 Q192 676 190 650 Q170 664 150 650 Z']);
+  const defs=w=>'<defs><linearGradient id="mg'+w+'"><stop offset="0" stop-color="#6f241b"/><stop offset=".45" stop-color="#dc8468"/><stop offset="1" stop-color="#7d2c22"/></linearGradient>'+
+   '<linearGradient id="hot'+w+'"><stop offset="0" stop-color="#7a2a05"/><stop offset=".45" stop-color="#ffa257"/><stop offset="1" stop-color="#c4430a"/></linearGradient>'+
+   '<linearGradient id="cr'+w+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6eadc"/><stop offset="1" stop-color="#c9ae98"/></linearGradient>'+
+   '<linearGradient id="sk'+w+'"><stop offset="0" stop-color="#b9715c"/><stop offset=".5" stop-color="#ecbfa6"/><stop offset="1" stop-color="#b06a55"/></linearGradient>'+
+   '<radialGradient id="fl'+w+'"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'+
+   '<pattern id="fb'+w+'" width="5" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(80)"><path d="M0 0V9" stroke="#3a0d08" stroke-width=".8" opacity=".38"/></pattern></defs>';
+  const grp=(w,k,a)=>{const on=col(k).length,P=M(a);return '<g class="mz'+(on?' on':'')+'" data-k="'+k+'" fill="url(#'+(on?'hot':'mg')+w+')">'+P+'</g><g fill="url(#fb'+w+')" pointer-events="none">'+P+'</g>'},
+   cr=(w,a)=>'<g fill="url(#cr'+w+')" stroke="#a88e79" stroke-width="1" pointer-events="none">'+M(a)+'</g>';
+  const head=(w,face)=>'<ellipse cx="200" cy="62" rx="33" ry="43" fill="url(#sk'+w+')" stroke="#a88e79"/>'+(face?
+   '<path d="M170 50 Q172 24 200 20 Q228 24 230 50 Q214 36 200 36 Q186 36 170 50Z" fill="#f1e2d2"/><path d="M184 62 q8-4 14 0 M202 62 q8-4 14 0" stroke="#2a1410" stroke-width="2.4" fill="none"/><path d="M200 66 L196 82 Q200 85 204 82 Z" fill="#a8483a" opacity=".6"/><path d="M190 94 Q200 98 210 94" stroke="#5a1f17" stroke-width="2.2" fill="none"/><path d="M176 76 Q184 96 196 100 L192 80 Z M224 76 Q216 96 204 100 L208 80 Z" fill="#c4614c"/>':
+   '<path d="M170 52 Q172 24 200 20 Q228 24 230 52 Q214 40 200 40 Q186 40 170 52Z" fill="#f1e2d2"/><path d="M200 44 V104" stroke="#a88e79" stroke-width="1.5"/>');
+  const core='<path fill="#e2c9b2" d="M200 146 Q160 146 126 158 Q118 214 130 300 Q134 360 150 400 Q172 424 200 432 Q228 424 250 400 Q266 360 270 300 Q282 214 274 158 Q240 146 200 146Z"/>';
+  const sil='<g fill="#4a1710" stroke="#e6cdb6" stroke-width="1.3">'+M(['M178 100 L176 136 Q190 146 200 146 L200 100 Z','M120 150 Q90 154 82 186 Q72 250 66 306 Q62 334 70 340 Q54 384 42 440 L66 454 Q86 400 100 352 Q112 330 108 292 Q116 252 128 214 Z','M130 396 Q132 450 136 520 Q138 556 144 580 Q136 620 142 660 L150 700 L182 700 Q190 650 192 610 Q194 580 190 560 Q196 500 200 440 L200 400 Z'])+'</g>';
+  const view=(w,K,base,hd,extra)=>'<svg data-w="'+w+'" viewBox="0 0 400 770" class="'+(w==='b'?'hidden':'')+'">'+defs(w)+'<ellipse cx="200" cy="752" rx="150" ry="14" fill="url(#fl'+w+')"/>'+core+sil+head(w,w==='f')+
+   '<g class="bm" fill="url(#mg'+w+')">'+M(base)+'</g><g fill="url(#fb'+w+')" pointer-events="none">'+M(base)+'</g>'+
+   Object.keys(K).map(k=>grp(w,k,K[k])).join('')+cr(w,[HAND,FOOT].concat(extra))+'</svg>';
+  const knee='M158 568 a12 14 0 1 0 24 0 a12 14 0 1 0 -24 0 Z',ing='M146 360 Q170 392 198 410 L198 400 Q176 388 152 352 Z',ach='M168 692 L182 692 L180 708 L170 708 Z';
   const chips=Z.map(z=>{const v=col(z[0]),l=v.length?v[v.length-1]:null,d=v.length>1?l-v[0]:null;
     return '<div class="chip" data-k="'+z[0]+'"><span>'+z[1]+'</span><b>'+(l!=null?l+' cm':'—')+'</b><small>'+(d!=null?(d>0?'+':d<0?'−':'')+Math.abs(d).toFixed(1)+' cm desde el inicio':l!=null?'primera medición':'sin datos')+'</small></div>'}).join('');
-  return '<div class="bchart"><div class="vt"><button data-v="f" class="on">Frente</button><button data-v="b">Espalda</button></div><div class="stage">'+view('f',F,DF,'M200 142 V226 M200 340 V434')+view('b',B,DB,'M200 108 V400')+'</div>'+
-    '<div class="chips">'+chips+'</div><div class="muted" style="text-align:center;margin-top:10px">Las zonas en naranja tienen medida registrada. Toca una zona o una tarjeta para resaltarla.</div></div>'}
+  return '<div class="bchart"><div class="vt"><button data-v="f" class="on">Frente</button><button data-v="b">Espalda</button></div><div class="stage">'+view('f',F,FB,1,[knee,ing])+view('b',B,BB,0,[ach])+'</div>'+
+    '<div class="chips">'+chips+'</div><div class="muted" style="text-align:center;margin-top:10px">Los músculos que brillan en naranja tienen medida registrada. Toca un músculo o una tarjeta para resaltarlo.</div></div>'}
+
 function wireBody(root){
   root.querySelectorAll('.bchart').forEach(c=>{
     const set=k=>c.querySelectorAll('[data-k]').forEach(e=>e.classList.toggle('sel',e.dataset.k===k));
