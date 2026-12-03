@@ -57,9 +57,10 @@ td small{color:var(--muted)}
 .days div{aspect-ratio:1;border-radius:7px;background:var(--line);font-size:.65rem;display:grid;place-items:center;color:var(--muted)}
 .days div.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;font-weight:700}.days div.hd{background:none;aspect-ratio:auto;font-weight:700}
 .alert{margin-top:16px;padding:13px 17px;border-radius:12px;font-size:.9rem}
+.s12{grid-column:span 12}.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:0 12px}.pt{font-size:.82rem}.pt td,.pt th{padding:8px 10px;text-align:right}.pt td:first-child,.pt th:first-child{text-align:left}.pt tr.tot td{font-weight:700;border-bottom:0}
 #modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:20;padding:16px}
 .mbox{background:var(--card);border-radius:16px;padding:22px;width:100%;max-width:460px;max-height:90vh;overflow:auto}
-@media (max-width:860px){#login{grid-template-columns:1fr}.hero{padding:28px}.hero h1{font-size:2rem}.s3{grid-column:span 6}.s5,.s7{grid-column:span 12}.fgrid{grid-template-columns:1fr 1fr}.hmain{flex-direction:column;text-align:center}}
+@media (max-width:860px){#login{grid-template-columns:1fr}.hero{padding:28px}.hero h1{font-size:2rem}.s3{grid-column:span 6}.s5,.s7{grid-column:span 12}.fgrid{grid-template-columns:1fr 1fr}.pgrid{grid-template-columns:1fr 1fr}.s12{grid-column:span 12}.hmain{flex-direction:column;text-align:center}}
 </style>
 </head>
 <body>
@@ -128,6 +129,7 @@ td small{color:var(--muted)}
       <div class="card s5"><h3>Detalle</h3><div id="det"></div></div>
       <div class="card s7"><h3>Asistencia (últimos 28 días) · <span id="vis"></span> visitas</h3><div class="days" id="cal"></div></div>
       <div class="card s5"><h3>Historial de pagos</h3><div id="pays"></div></div>
+      <div class="card s12"><h3>Mi progreso · peso y medidas</h3><div id="prog"></div></div>
     </div>
   </main>
 </section>
@@ -172,7 +174,7 @@ if(!firebaseConfig.apiKey.startsWith('PEGA')){
   // segunda conexión: sirve para crear cuentas de socios sin cerrar la sesión del administrador
   sec=getAuth(initializeApp(firebaseConfig,'secundaria'));
 }
-let members=[],me=null,unsub=null,q='',armed=null,modal=null,isAdmin=false;
+let members=[],me=null,unsub=null,q='',armed=null,modal=null,isAdmin=false,mmode='pay';
 
 const st=m=>{const l=diff(m.end,TODAY);return{l,t:l<0?'Vencida':l<=7?'Por vencer':'Activa',c:l<0?'b-bad':l<=7?'b-warn':'b-ok',col:l<0?'var(--bad)':l<=7?'var(--warn)':'var(--brand)'}};
 const view=v=>{['login','admin','member'].forEach(s=>$(s).classList.toggle('hidden',s!==v));window.scrollTo(0,0)};
@@ -207,12 +209,13 @@ function renderAdmin(){
   $('k1').textContent=act;$('k2').textContent=soon;$('k3').textContent=bad;$('k4').textContent=money(inc);
   const f=q.toLowerCase(),list=members.filter(m=>(m.name+' '+m.user+' '+m.code).toLowerCase().includes(f)).sort((a,b)=>diff(a.end,b.end));
   $('tb').innerHTML=list.map(m=>{const s=st(m),id=esc(m.uid);
-    return '<tr><td><b>'+esc(m.name)+'</b><br><small>'+esc(m.code)+' · @'+esc(m.user)+'</small></td><td>'+esc(m.plan)+'</td><td>'+fmt(m.end)+'</td><td>'+Math.max(0,s.l)+'</td><td><span class="badge '+s.c+'">'+s.t+'</span></td><td class="act"><button data-a="pay" data-c="'+id+'">Pagos / Renovar</button><button data-a="vis" data-c="'+id+'">+ Visita</button><button class="d" data-a="del" data-c="'+id+'">'+(armed===m.uid?'¿Confirmar?':'Eliminar')+'</button></td></tr>'}).join('');
+    return '<tr><td><b>'+esc(m.name)+'</b><br><small>'+esc(m.code)+' · @'+esc(m.user)+'</small></td><td>'+esc(m.plan)+'</td><td>'+fmt(m.end)+'</td><td>'+Math.max(0,s.l)+'</td><td><span class="badge '+s.c+'">'+s.t+'</span></td><td class="act"><button data-a="pay" data-c="'+id+'">Pagos / Renovar</button><button data-a="prog" data-c="'+id+'">Progreso</button><button data-a="vis" data-c="'+id+'">+ Visita</button><button class="d" data-a="del" data-c="'+id+'">'+(armed===m.uid?'¿Confirmar?':'Eliminar')+'</button></td></tr>'}).join('');
   $('empty').classList.toggle('hidden',members.length>0);
   if(modal)renderModal()}
 $('q').oninput=function(){q=this.value;renderAdmin()};
 $('tb').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.c,m=find(id);if(!m)return;
-  if(b.dataset.a==='pay'){modal=id;renderModal();return}
+  if(b.dataset.a==='pay'){modal=id;mmode='pay';renderModal();return}
+  if(b.dataset.a==='prog'){modal=id;mmode='prog';renderModal();return}
   if(b.dataset.a==='vis'){try{await updateDoc(doc(db,'members',id),{visits:arrayUnion(TODAY)})}catch(x){fail(x)}return}
   if(armed===id){armed=null;try{await deleteDoc(doc(db,'members',id))}catch(x){fail(x)}}
   else{armed=id;renderAdmin();setTimeout(()=>{armed=null;if(isAdmin)renderAdmin()},4000)}};
@@ -235,6 +238,7 @@ $('ns2').onclick=async()=>{
 
 function renderModal(){
   const m=find(modal);if(!m){modal=null;$('modal').classList.add('hidden');return}
+  if(mmode==='prog')return renderProgModal(m);
   const cur=$('rpl')?$('rpl').value:m.plan,am=$('ram')?$('ram').value:(PL[m.plan]||PL.Mensual)[1];
   $('modal').classList.remove('hidden');
   $('mb').innerHTML='<h3 style="margin:0 0 4px;font-size:1.2rem">'+esc(m.name)+'</h3><div class="muted">'+esc(m.code)+' · vence '+fmt(m.end)+'</div>'+
@@ -248,6 +252,59 @@ function renderModal(){
   $('rx').onclick=()=>{modal=null;$('modal').classList.add('hidden')};
   $('rgo').onclick=async()=>{const pl=$('rpl').value,base=diff(m.end,TODAY)>0?m.end:TODAY;
     try{await updateDoc(doc(db,'members',m.uid),{plan:pl,end:add(base,PL[pl][0]),pays:[{d:TODAY,c:'Renovación Plan '+pl,a:parseFloat($('ram').value)||0,m:$('rmt').value},...(m.pays||[])]})}catch(x){fail(x)}}}
+
+/* ---------- Progreso (peso y medidas) ---------- */
+const FIELDS=[['w','Peso','kg'],['f','% grasa','%'],['ch','Pecho','cm'],['wa','Cintura','cm'],['hi','Cadera','cm'],['ar','Brazo','cm'],['th','Muslo','cm']];
+const sortP=m=>(m.progress||[]).slice().sort((a,b)=>a.d<b.d?-1:1);
+function spark(pr,key,unit){
+  const pts=pr.filter(p=>p[key]!=null).map(p=>({d:p.d,v:Number(p[key])}));
+  if(pts.length<2)return '<div class="muted">Se necesitan al menos 2 mediciones para ver la gráfica.</div>';
+  const W=560,H=170,pad=34,vs=pts.map(p=>p.v),mn=Math.min(...vs),mx=Math.max(...vs),rg=(mx-mn)||1,n=pts.length;
+  const x=i=>pad+i*(W-2*pad)/(n-1),y=v=>H-pad-(v-mn)/rg*(H-2*pad);
+  let d='',c='';
+  pts.forEach((p,i)=>{d+=(i?'L':'M')+x(i).toFixed(1)+' '+y(p.v).toFixed(1)+' ';
+    c+='<circle cx="'+x(i).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="4" fill="var(--brand)"/>';
+    if(n<=10||i===0||i===n-1)c+='<text x="'+x(i).toFixed(1)+'" y="'+(y(p.v)-10).toFixed(1)+'" text-anchor="middle" font-size="11" fill="var(--text)">'+p.v+unit+'</text>';
+    if(n<=8||i===0||i===n-1)c+='<text x="'+x(i).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="var(--muted)">'+p.d.slice(5).split('-').reverse().join('/')+'</text>'});
+  return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto"><path d="'+d+'" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linejoin="round"/>'+c+'</svg>'}
+function renderProgModal(m){
+  const pr=sortP(m);$('modal').classList.remove('hidden');
+  $('mb').innerHTML='<h3 style="margin:0 0 4px;font-size:1.2rem">'+esc(m.name)+' · Progreso</h3><div class="muted">'+esc(m.code)+' · registra peso y medidas</div>'+
+  '<label>Altura (cm) · para calcular el IMC</label><div style="display:flex;gap:8px"><input id="ph" type="number" min="0" step="0.1" value="'+esc(m.height||'')+'"><button class="btn ghost" id="phs">Guardar</button></div>'+
+  '<h3 style="margin:20px 0 4px;font-size:.76rem;text-transform:uppercase;color:var(--muted)">Nueva medición</h3>'+
+  '<div class="pgrid"><div><label>Fecha</label><input id="pd" type="date" value="'+TODAY+'"></div>'+
+  FIELDS.map(f=>'<div><label>'+f[1]+' ('+f[2]+')</label><input id="p_'+f[0]+'" type="number" min="0" step="0.1"></div>').join('')+'</div>'+
+  '<label>Nota (opcional)</label><input id="pn" placeholder="ej. objetivo: bajar cintura">'+
+  '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn" id="pgo">Guardar medición</button><button class="btn ghost" id="rx">Cerrar</button></div><div class="err" id="perr"></div>'+
+  '<h3 style="margin:18px 0 8px;font-size:.76rem;text-transform:uppercase;color:var(--muted)">Peso</h3>'+spark(pr,'w',' kg')+
+  '<h3 style="margin:18px 0 8px;font-size:.76rem;text-transform:uppercase;color:var(--muted)">Historial</h3>'+
+  (pr.slice().reverse().map(e=>'<div class="row"><span>'+fmt(e.d)+(e.n?'<br><small>'+esc(e.n)+'</small>':'')+'</span><b style="font-weight:600;font-size:.82rem">'+FIELDS.filter(f=>e[f[0]]!=null).map(f=>esc(f[1])+' '+esc(e[f[0]])+f[2]).join(' · ')+' <button class="pdel" data-d="'+esc(e.d)+'" style="border:0;background:none;color:var(--bad);cursor:pointer">✕</button></b></div>').join('')||'<div class="muted">Aún no hay mediciones.</div>');
+  $('rx').onclick=()=>{modal=null;$('modal').classList.add('hidden')};
+  $('phs').onclick=async()=>{try{await updateDoc(doc(db,'members',m.uid),{height:parseFloat($('ph').value)||0})}catch(x){fail(x)}};
+  $('pgo').onclick=async()=>{
+    const e={d:$('pd').value||TODAY};
+    FIELDS.forEach(f=>{const v=$('p_'+f[0]).value;if(v!==''&&!isNaN(Number(v)))e[f[0]]=Number(v)});
+    if(!FIELDS.some(f=>f[0] in e)){$('perr').textContent='Escribe al menos un valor (peso o alguna medida).';return}
+    const t=$('pn').value.trim();if(t)e.n=t;
+    try{await updateDoc(doc(db,'members',m.uid),{progress:[...(m.progress||[]).filter(x=>x.d!==e.d),e]})}catch(x){fail(x)}};
+  $('mb').querySelectorAll('.pdel').forEach(b=>b.onclick=async()=>{if(!confirm('¿Eliminar esta medición?'))return;
+    try{await updateDoc(doc(db,'members',m.uid),{progress:(m.progress||[]).filter(x=>x.d!==b.dataset.d)})}catch(x){fail(x)}})}
+
+function renderProg(m){
+  const pr=sortP(m),el=$('prog');
+  if(!pr.length){el.innerHTML='<div class="muted">Aún no tienes mediciones registradas. Pídele a tu entrenador que registre la primera.</div>';return}
+  const stat=(t,v)=>'<div style="flex:1;min-width:150px"><div class="muted">'+t+'</div><div class="big" style="font-size:1.25rem">'+v+'</div></div>';
+  const ws=pr.filter(p=>p.w!=null);let cards='';
+  if(ws.length){const a=Number(ws[0].w),b=Number(ws[ws.length-1].w),ch=b-a;
+    cards+=stat('Peso actual',esc(b)+' kg')+stat('Cambio desde el inicio',(ch>0?'+':'')+ch.toFixed(1)+' kg');
+    if(m.height>0){const bmi=b/Math.pow(m.height/100,2);cards+=stat('IMC (referencial)',bmi.toFixed(1)+' · '+(bmi<18.5?'Bajo peso':bmi<25?'Normal':bmi<30?'Sobrepeso':'Obesidad'))}}
+  cards+=stat('Última medición',fmt(pr[pr.length-1].d));
+  const cols=FIELDS.filter(f=>pr.some(p=>p[f[0]]!=null));
+  const rows=pr.slice().reverse().map(p=>'<tr><td>'+fmt(p.d)+'</td>'+cols.map(f=>'<td>'+(p[f[0]]!=null?esc(p[f[0]]):'—')+'</td>').join('')+'</tr>').join('');
+  const tot='<tr class="tot"><td>Cambio total</td>'+cols.map(f=>{const v=pr.filter(p=>p[f[0]]!=null).map(p=>Number(p[f[0]]));if(v.length<2)return '<td>—</td>';const d=v[v.length-1]-v[0];return '<td>'+(d>0?'+':'')+d.toFixed(1)+'</td>'}).join('')+'</tr>';
+  el.innerHTML='<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px">'+cards+'</div>'+
+   (ws.length?'<h3 style="margin:8px 0">Evolución del peso</h3>'+spark(pr,'w',' kg'):'')+
+   '<h3 style="margin:18px 0 6px">Mediciones</h3><div class="tw"><table class="pt"><thead><tr><th>Fecha</th>'+cols.map(f=>'<th>'+f[1]+' ('+f[2]+')</th>').join('')+'</tr></thead><tbody>'+rows+tot+'</tbody></table></div>'}
 
 /* ---------- Socio ---------- */
 function renderMember(){
@@ -264,7 +321,7 @@ function renderMember(){
   let f=D(add(TODAY,-27)).getDay();f=f===0?6:f-1;for(let k=0;k<f;k++)h+='<div style="background:none"></div>';
   let n=0;for(let i=-27;i<=0;i++){const d=add(TODAY,i),on=visits.includes(d);if(on)n++;h+='<div class="'+(on?'on':'')+'">'+D(d).getDate()+'</div>'}
   $('cal').innerHTML=h;$('vis').textContent=n;
-  $('pays').innerHTML=pays.map(p=>'<div class="row"><span>'+fmt(p.d)+'<br><small>'+esc(p.c)+'</small></span><b>'+money(p.a)+'</b></div>').join('')||'<div class="muted">Sin pagos.</div>'}
+  renderProg(m);$('pays').innerHTML=pays.map(p=>'<div class="row"><span>'+fmt(p.d)+'<br><small>'+esc(p.c)+'</small></span><b>'+money(p.a)+'</b></div>').join('')||'<div class="muted">Sin pagos.</div>'}
 </script>
 </body>
 </html>
