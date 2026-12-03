@@ -256,17 +256,24 @@ function renderModal(){
 /* ---------- Progreso (peso y medidas) ---------- */
 const FIELDS=[['w','Peso','kg'],['f','% grasa','%'],['ch','Pecho','cm'],['wa','Cintura','cm'],['hi','Cadera','cm'],['ar','Brazo','cm'],['th','Muslo','cm']];
 const sortP=m=>(m.progress||[]).slice().sort((a,b)=>a.d<b.d?-1:1);
-function spark(pr,key,unit){
-  const pts=pr.filter(p=>p[key]!=null).map(p=>({d:p.d,v:Number(p[key])}));
-  if(pts.length<2)return '<div class="muted">Se necesitan al menos 2 mediciones para ver la gráfica.</div>';
-  const W=560,H=170,pad=34,vs=pts.map(p=>p.v),mn=Math.min(...vs),mx=Math.max(...vs),rg=(mx-mn)||1,n=pts.length;
-  const x=i=>pad+i*(W-2*pad)/(n-1),y=v=>H-pad-(v-mn)/rg*(H-2*pad);
-  let d='',c='';
-  pts.forEach((p,i)=>{d+=(i?'L':'M')+x(i).toFixed(1)+' '+y(p.v).toFixed(1)+' ';
-    c+='<circle cx="'+x(i).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="4" fill="var(--brand)"/>';
-    if(n<=10||i===0||i===n-1)c+='<text x="'+x(i).toFixed(1)+'" y="'+(y(p.v)-10).toFixed(1)+'" text-anchor="middle" font-size="11" fill="var(--text)">'+p.v+unit+'</text>';
-    if(n<=8||i===0||i===n-1)c+='<text x="'+x(i).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="var(--muted)">'+p.d.slice(5).split('-').reverse().join('/')+'</text>'});
-  return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto"><path d="'+d+'" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linejoin="round"/>'+c+'</svg>'}
+function bodyChart(pr){
+  const col=k=>pr.filter(p=>p[k]!=null).map(p=>Number(p[k]));
+  const M=[['ch','Pecho','L',130,134,226,122],['wa','Cintura','R',205,150,210,208],['hi','Cadera','L',258,138,222,240],['ar','Brazo','R',165,237,261,132],['th','Muslo','L',300,141,178,328]];
+  if(!M.some(m=>col(m[0]).length))return '<div class="muted">Aún no hay medidas corporales (pecho, cintura, cadera, brazo o muslo).</div>';
+  const tx=50,BD='fill="var(--line)" stroke="var(--muted)" stroke-width="1.5" stroke-linejoin="round"';
+  let g='<g transform="translate('+tx+',0)"><circle cx="180" cy="45" r="26" '+BD+'/><rect x="170" y="68" width="20" height="16" rx="4" '+BD+'/>'+
+   '<path '+BD+' d="M128 92 Q180 82 232 92 L226 140 Q222 175 212 210 Q222 240 224 262 L136 262 Q138 240 148 210 Q138 175 134 140 Z"/>'+
+   '<path '+BD+' d="M128 92 Q108 96 104 120 L92 220 Q90 232 100 234 Q110 236 112 224 L128 140 Z"/>'+
+   '<path '+BD+' d="M232 92 Q252 96 256 120 L268 220 Q270 232 260 234 Q250 236 248 224 L232 140 Z"/>'+
+   '<path '+BD+' d="M137 262 L179 262 L176 340 L170 436 Q170 446 158 446 Q148 446 148 436 L146 340 Z"/>'+
+   '<path '+BD+' d="M223 262 L181 262 L184 340 L190 436 Q190 446 202 446 Q212 446 212 436 L214 340 Z"/></g>';
+  M.forEach(m=>{const k=m[0],L=m[2]==='L',y=m[3],ly=m[6],v=col(k),last=v.length?v[v.length-1]:null,d=v.length>1?last-v[0]:null,lx=L?136:330,ex=L?m[4]+tx:m[5]+tx,an=L?'end':'start';
+    g+='<line x1="'+(m[4]+tx)+'" y1="'+y+'" x2="'+(m[5]+tx)+'" y2="'+y+'" stroke="var(--brand)" stroke-width="3" stroke-linecap="round"/>'+
+     '<line x1="'+ex+'" y1="'+y+'" x2="'+lx+'" y2="'+(ly+2)+'" stroke="var(--brand)" stroke-width="1" stroke-dasharray="3 3"/>'+
+     '<text x="'+lx+'" y="'+(ly-12)+'" text-anchor="'+an+'" font-size="12" fill="var(--muted)">'+m[1]+'</text>'+
+     '<text x="'+lx+'" y="'+(ly+6)+'" text-anchor="'+an+'" font-size="16" font-weight="700" fill="var(--text)">'+(last!=null?last+' cm':'—')+'</text>'+
+     '<text x="'+lx+'" y="'+(ly+21)+'" text-anchor="'+an+'" font-size="11" fill="var(--brand)">'+(d!=null?(d>0?'+':d<0?'−':'')+Math.abs(d).toFixed(1)+' cm desde el inicio':last!=null?'primera medición':'sin datos')+'</text>'});
+  return '<svg viewBox="0 0 460 460" style="width:100%;max-width:460px;display:block;margin:0 auto">'+g+'</svg>'}
 function renderProgModal(m){
   const pr=sortP(m);$('modal').classList.remove('hidden');
   $('mb').innerHTML='<h3 style="margin:0 0 4px;font-size:1.2rem">'+esc(m.name)+' · Progreso</h3><div class="muted">'+esc(m.code)+' · registra peso y medidas</div>'+
@@ -276,7 +283,7 @@ function renderProgModal(m){
   FIELDS.map(f=>'<div><label>'+f[1]+' ('+f[2]+')</label><input id="p_'+f[0]+'" type="number" min="0" step="0.1"></div>').join('')+'</div>'+
   '<label>Nota (opcional)</label><input id="pn" placeholder="ej. objetivo: bajar cintura">'+
   '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn" id="pgo">Guardar medición</button><button class="btn ghost" id="rx">Cerrar</button></div><div class="err" id="perr"></div>'+
-  '<h3 style="margin:18px 0 8px;font-size:.76rem;text-transform:uppercase;color:var(--muted)">Peso</h3>'+spark(pr,'w',' kg')+
+  '<h3 style="margin:18px 0 8px;font-size:.76rem;text-transform:uppercase;color:var(--muted)">Medidas corporales</h3>'+bodyChart(pr)+
   '<h3 style="margin:18px 0 8px;font-size:.76rem;text-transform:uppercase;color:var(--muted)">Historial</h3>'+
   (pr.slice().reverse().map(e=>'<div class="row"><span>'+fmt(e.d)+(e.n?'<br><small>'+esc(e.n)+'</small>':'')+'</span><b style="font-weight:600;font-size:.82rem">'+FIELDS.filter(f=>e[f[0]]!=null).map(f=>esc(f[1])+' '+esc(e[f[0]])+f[2]).join(' · ')+' <button class="pdel" data-d="'+esc(e.d)+'" style="border:0;background:none;color:var(--bad);cursor:pointer">✕</button></b></div>').join('')||'<div class="muted">Aún no hay mediciones.</div>');
   $('rx').onclick=()=>{modal=null;$('modal').classList.add('hidden')};
@@ -303,7 +310,7 @@ function renderProg(m){
   const rows=pr.slice().reverse().map(p=>'<tr><td>'+fmt(p.d)+'</td>'+cols.map(f=>'<td>'+(p[f[0]]!=null?esc(p[f[0]]):'—')+'</td>').join('')+'</tr>').join('');
   const tot='<tr class="tot"><td>Cambio total</td>'+cols.map(f=>{const v=pr.filter(p=>p[f[0]]!=null).map(p=>Number(p[f[0]]));if(v.length<2)return '<td>—</td>';const d=v[v.length-1]-v[0];return '<td>'+(d>0?'+':'')+d.toFixed(1)+'</td>'}).join('')+'</tr>';
   el.innerHTML='<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px">'+cards+'</div>'+
-   (ws.length?'<h3 style="margin:8px 0">Evolución del peso</h3>'+spark(pr,'w',' kg'):'')+
+   '<h3 style="margin:8px 0">Mis medidas</h3>'+bodyChart(pr)+'<div class="muted" style="text-align:center;margin-top:6px">Comparado con tu primera medición</div>'+
    '<h3 style="margin:18px 0 6px">Mediciones</h3><div class="tw"><table class="pt"><thead><tr><th>Fecha</th>'+cols.map(f=>'<th>'+f[1]+' ('+f[2]+')</th>').join('')+'</tr></thead><tbody>'+rows+tot+'</tbody></table></div>'}
 
 /* ---------- Socio ---------- */
