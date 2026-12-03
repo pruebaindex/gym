@@ -102,7 +102,7 @@ td small{color:var(--muted)}
 </section>
 
 <section id="admin" class="hidden">
-  <header><div class="logo"><i>⚡</i> PANEL DEL PERSONAL</div><div class="who"><button class="out">Cerrar sesión</button></div></header>
+  <header><div class="logo"><i>⚡</i> PANEL DEL PERSONAL</div><div class="who"><button class="instb">📲 Instalar app</button><button class="out">Cerrar sesión</button></div></header>
   <main>
     <h2 class="t">Gestión de socios</h2><div class="muted">Registra socios, cobra renovaciones y controla vencimientos.</div>
     <div class="grid">
@@ -136,7 +136,7 @@ td small{color:var(--muted)}
 </section>
 
 <section id="member" class="hidden">
-  <header><div class="logo"><i>⚡</i> IRONPULSE</div><div class="who"><span id="hn"></span><button class="out">Cerrar sesión</button></div></header>
+  <header><div class="logo"><i>⚡</i> IRONPULSE</div><div class="who"><span id="hn"></span><button class="instb">📲 Instalar app</button><button class="out">Cerrar sesión</button></div></header>
   <main>
     <h2 class="t" id="hi"></h2><div class="muted" id="hs"></div>
     <div id="al"></div>
@@ -201,14 +201,14 @@ const view=v=>{['login','admin','member'].forEach(s=>$(s).classList.toggle('hidd
 const fail=e=>alert('No se pudo guardar: '+(e&&e.code==='permission-denied'?'sin permiso (revisa las reglas de Firestore).':(e&&e.message)||e));
 
 /* ---------- App instalable (PWA) ---------- */
-const ua=navigator.userAgent,IOS=/iphone|ipad|ipod/i.test(ua),AND=/android/i.test(ua);
-if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('inst').classList.add('hidden');
-window.addEventListener('appinstalled',()=>$('inst').classList.add('hidden'));
-$('inst').onclick=async()=>{
+const ua=navigator.userAgent,IOS=/iphone|ipad|ipod/i.test(ua),AND=/android/i.test(ua),IB=()=>document.querySelectorAll('#inst,.instb');
+const HOWTO=IOS?'En iPhone: abre esta página en Safari, toca Compartir y elige “Agregar a pantalla de inicio”.':AND?'En Android: toca los tres puntos ⋮ del navegador y elige “Instalar aplicación” o “Agregar a pantalla principal”.':'En la computadora (Chrome o Edge): abre el menú ⋮ de arriba a la derecha → “Transmitir, guardar y compartir” → “Instalar IronPulse Gym”. También puede aparecer un icono de instalar al final de la barra de direcciones.';
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)IB().forEach(b=>b.classList.add('hidden'));
+window.addEventListener('appinstalled',()=>IB().forEach(b=>b.classList.add('hidden')));
+IB().forEach(b=>b.onclick=async()=>{
   const d=window.__dip;
   if(d){d.prompt();try{await d.userChoice}catch(x){}window.__dip=null;return}
-  $('iosh').textContent=IOS?'En iPhone: abre esta página en Safari, toca Compartir y elige “Agregar a pantalla de inicio”.':AND?'En Android: toca los tres puntos ⋮ del navegador y elige “Instalar aplicación” o “Agregar a pantalla principal”.':'En la computadora: usa Chrome o Edge y busca el icono de instalar en la barra de direcciones, o el menú ⋮ → “Instalar IronPulse Gym”.';
-  $('iosh').classList.remove('hidden')};
+  $('iosh').textContent=HOWTO;$('iosh').classList.remove('hidden');alert(HOWTO)});
 
 /* ---------- Sesión ---------- */
 async function enter(){
