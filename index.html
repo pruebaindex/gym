@@ -4,18 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>IronPulse Gym · Portal</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>
-(function(){
-  function draw(n){var c=document.createElement('canvas');c.width=c.height=n;var x=c.getContext('2d'),k=n/512,g=x.createLinearGradient(0,0,n,n);g.addColorStop(0,'#ff8a3d');g.addColorStop(1,'#e8590c');x.fillStyle=g;x.fillRect(0,0,n,n);x.fillStyle='#fff';x.strokeStyle='#fff';x.lineWidth=10*k;x.lineJoin='round';x.beginPath();[[292,84],[150,290],[244,290],[214,430],[364,214],[268,214]].forEach(function(p,i){i?x.lineTo(p[0]*k,p[1]*k):x.moveTo(p[0]*k,p[1]*k)});x.closePath();x.fill();x.stroke();return c.toDataURL('image/png')}
-  var base=location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/,''),i192=draw(192),i512=draw(512);
-  var m={name:'IronPulse Gym',short_name:'IronPulse',description:'Portal del socio y panel del personal de IronPulse Gym',lang:'es',id:base,start_url:base,scope:base,display:'standalone',orientation:'portrait',background_color:'#0e1013',theme_color:'#e8590c',icons:[{src:i192,sizes:'192x192',type:'image/png',purpose:'any'},{src:i512,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
-  function add(rel,href,type){var l=document.createElement('link');l.rel=rel;l.href=href;if(type)l.type=type;document.head.appendChild(l)}
-  add('manifest','data:application/manifest+json;charset=utf-8,'+encodeURIComponent(JSON.stringify(m)));
-  add('icon',i192,'image/png');add('apple-touch-icon',draw(180));
-})();
 window.__dip=null;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__dip=e});
-if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})});
+if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(console.error)});
 </script>
 <meta name="theme-color" content="#e8590c">
 <meta name="mobile-web-app-capable" content="yes">
@@ -81,6 +76,7 @@ td small{color:var(--muted)}
 .mz path,.bm path{stroke:#e6cdb6;stroke-width:1.3;stroke-linejoin:round}.mz.sel path{stroke:#fff;stroke-width:2.6}
 .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:14px}.chip{border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer}.chip.sel{border-color:var(--brand);background:#e8590c14}.chip span{font-size:.78rem;color:var(--muted)}.chip b{display:block;font-size:1.05rem}.chip small{color:var(--brand)}
 .vt{display:flex;justify-content:center;gap:6px;margin-bottom:8px}.vt button{border:1px solid var(--line);background:none;color:var(--text);padding:6px 18px;border-radius:99px;cursor:pointer;font-weight:600}.vt button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.gbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0}.gbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--brand),var(--brand2))}.gbar.ok i{background:var(--ok)}.vt{flex-wrap:wrap}
 #modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:20;padding:16px}
 .mbox{background:var(--card);border-radius:16px;padding:22px;width:100%;max-width:460px;max-height:90vh;overflow:auto}
 @media (max-width:860px){#login{grid-template-columns:1fr}.hero{padding:28px}.hero h1{font-size:2rem}.s3{grid-column:span 6}.s5,.s7{grid-column:span 12}.fgrid{grid-template-columns:1fr 1fr}.pgrid{grid-template-columns:1fr 1fr}.s12{grid-column:span 12}.hmain{flex-direction:column;text-align:center}}
@@ -265,10 +261,18 @@ $('ns2').onclick=async()=>{
   const pl=$('npl').value,s=$('ns').value||TODAY;let mx=0;members.forEach(m=>{mx=Math.max(mx,parseInt(String(m.code).slice(4),10)||0)});
   $('ns2').disabled=true;e.textContent='Guardando…';
   try{
-    const cred=await createUserWithEmailAndPassword(sec,u+DOMAIN,pw);await signOut(sec);
+    let cred;
+    try{cred=await createUserWithEmailAndPassword(sec,u+DOMAIN,pw)}
+    catch(x){
+      if(x.code!=='auth/email-already-in-use')throw x;
+      // el usuario fue eliminado antes pero su acceso sigue en Firebase: se reutiliza si la contraseña coincide
+      try{cred=await signInWithEmailAndPassword(sec,u+DOMAIN,pw)}catch(y){throw{code:'reuse-pass'}}
+      if(members.some(m=>m.uid===cred.user.uid)){await signOut(sec);throw{code:'auth/email-already-in-use'}}
+    }
+    await signOut(sec);
     await setDoc(doc(db,'members',cred.user.uid),{code:'GYM-'+String(mx+1).padStart(4,'0'),user:u,name:n,plan:pl,start:s,end:add(s,PL[pl][0]),trainer:$('nt').value.trim()||'Sin asignar',visits:[],pays:[{d:s,c:'Plan '+pl,a:parseFloat($('nm').value)||0,m:$('nmt').value}]});
     e.textContent='';['nn','nu','np','nt'].forEach(i=>$(i).value='');$('nf').classList.add('hidden');
-  }catch(x){e.textContent=x.code==='auth/email-already-in-use'?'Ese usuario ya existe.':x.code==='permission-denied'?'Sin permiso: revisa las reglas de Firestore.':'Error: '+(x.code||x.message)}
+  }catch(x){e.textContent=x.code==='reuse-pass'?'Ese usuario fue eliminado antes, pero su acceso sigue guardado en Firebase. Escribe la misma contraseña que tenía, elige otro usuario o bórralo en Firebase → Authentication.':x.code==='auth/email-already-in-use'?'Ese usuario ya existe.':x.code==='permission-denied'?'Sin permiso: revisa las reglas de Firestore.':'Error: '+(x.code||x.message)}
   $('ns2').disabled=false};
 
 function renderModal(){
@@ -340,6 +344,50 @@ function wireBody(root){
     c.addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(t){set(t.dataset.k);return}
       const b=e.target.closest('[data-v]');if(b){c.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on',x===b));c.querySelectorAll('svg').forEach(v=>v.classList.toggle('hidden',v.dataset.w!==b.dataset.v))}});
     c.addEventListener('mouseover',e=>{const t=e.target.closest('[data-k]');if(t)set(t.dataset.k)})})}
+let evoKey='w';
+const n1=x=>Number(Number(x).toFixed(1)),goalOf=(m,k)=>(m.goals||[]).find(g=>g.k===k),H3S='margin:18px 0 8px;font-size:.76rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)';
+function lineChart(pr,key,goal){
+  const f=FIELDS.find(x=>x[0]===key),pts=pr.filter(p=>p[key]!=null).map(p=>({d:p.d,v:Number(p[key])}));
+  if(pts.length<2)return '<div class="muted">Se necesitan al menos 2 mediciones de “'+f[1]+'” para ver la gráfica.</div>';
+  const W=560,H=220,L=46,R=18,T=24,B=36,gt=goal?Number(goal.t):null,vs=pts.map(p=>p.v).concat(gt!=null?[gt]:[]),lo=Math.min(...vs),hi=Math.max(...vs),pd=(hi-lo)*.15||1,mn=lo-pd,mx=hi+pd,
+   t0=D(pts[0].d).getTime(),sp=(D(pts[pts.length-1].d).getTime()-t0)||1,x=d=>L+(D(d).getTime()-t0)/sp*(W-L-R),y=v=>H-B-(v-mn)/(mx-mn)*(H-T-B),n=pts.length;
+  let g='';
+  for(let i=0;i<4;i++){const v=mn+(mx-mn)*i/3,yy=y(v).toFixed(1);g+='<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(Number(yy)+4)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+n1(v)+'</text>'}
+  const line=pts.map((p,i)=>(i?'L':'M')+x(p.d).toFixed(1)+' '+y(p.v).toFixed(1)).join(' ');
+  g+='<path d="'+line+' L'+x(pts[n-1].d).toFixed(1)+' '+(H-B)+' L'+x(pts[0].d).toFixed(1)+' '+(H-B)+' Z" fill="url(#ea)"/>';
+  if(gt!=null){const yy=y(gt).toFixed(1);g+='<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="var(--ok)" stroke-width="1.6" stroke-dasharray="6 5"/><text x="'+(W-R)+'" y="'+(Number(yy)-6)+'" text-anchor="end" font-size="11" font-weight="700" fill="var(--ok)">Meta '+n1(gt)+f[2]+'</text>'}
+  g+='<path d="'+line+'" fill="none" stroke="var(--brand)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
+  pts.forEach((p,i)=>{const xx=x(p.d).toFixed(1),yy=y(p.v).toFixed(1);g+='<circle cx="'+xx+'" cy="'+yy+'" r="4.5" fill="var(--card)" stroke="var(--brand)" stroke-width="2.4"/>';
+    if(n<=8||i===0||i===n-1)g+='<text x="'+xx+'" y="'+(Number(yy)-10)+'" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">'+n1(p.v)+'</text>';
+    if(n<=6||i===0||i===n-1)g+='<text x="'+xx+'" y="'+(H-12)+'" text-anchor="middle" font-size="10" fill="var(--muted)">'+p.d.slice(5).split('-').reverse().join('/')+'</text>'});
+  return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto"><defs><linearGradient id="ea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8590c" stop-opacity=".28"/><stop offset="1" stop-color="#e8590c" stop-opacity="0"/></linearGradient></defs>'+g+'</svg>'}
+function evoHtml(pr,m){
+  const keys=FIELDS.filter(f=>pr.some(p=>p[f[0]]!=null));if(!keys.length)return '';
+  if(!keys.some(f=>f[0]===evoKey))evoKey=keys[0][0];
+  return '<h3 style="'+H3S+'">Evolución en el tiempo</h3><div class="vt">'+keys.map(f=>'<button class="mt'+(f[0]===evoKey?' on':'')+'" data-e="'+f[0]+'">'+f[1]+'</button>').join('')+'</div><div class="evoc">'+lineChart(pr,evoKey,goalOf(m,evoKey))+'</div>'}
+function wireEvo(root,pr,m){
+  root.querySelectorAll('.mt').forEach(b=>b.onclick=()=>{evoKey=b.dataset.e;root.querySelectorAll('.mt').forEach(x=>x.classList.toggle('on',x===b));root.querySelector('.evoc').innerHTML=lineChart(pr,evoKey,goalOf(m,evoKey))})}
+function goalInfo(pr,g){
+  const f=FIELDS.find(x=>x[0]===g.k)||[g.k,g.k,''],v=pr.filter(p=>p[g.k]!=null);
+  if(!v.length)return{f,none:true};
+  const a=Number(v[0][g.k]),c=Number(v[v.length-1][g.k]),t=Number(g.t),tot=t-a,done=tot===0||(tot>0?c>=t:c<=t);
+  const pct=done?100:Math.max(0,Math.min(100,(c-a)/tot*100));let est=null;
+  if(!done&&v.length>1){const days=diff(v[v.length-1].d,v[0].d),rate=days>0?(c-a)/days:0,rem=t-c;if(rate!==0&&rate*rem>0)est=Math.ceil(rem/rate)}
+  return{f,a,c,t,pct,done,est,last:v[v.length-1].d}}
+function goalsSection(m,pr){
+  const body=(m.goals||[]).map(g=>{const i=goalInfo(pr,g);
+    if(i.none)return '<div style="margin-bottom:14px"><b>'+i.f[1]+'</b> <span class="muted">· meta '+n1(g.t)+i.f[2]+' · aún sin mediciones</span></div>';
+    const estD=i.est!=null?add(i.last,i.est):null,left=g.dl?diff(g.dl,TODAY):null;
+    const st=i.done?'¡Meta cumplida! 🎉':estD?'A este ritmo la alcanzas en ~'+Math.max(0,diff(estD,TODAY))+' días ('+fmt(estD)+')':'Aún no hay tendencia hacia la meta';
+    const tag=(!i.done&&g.dl&&estD)?(estD<=g.dl?' · Vas a tiempo ✔':' · Vas atrasado'):'';
+    const dl=g.dl?'<div class="muted" style="font-size:.8rem">Fecha límite: '+fmt(g.dl)+(left>=0?' · faltan '+left+' días':' · venció')+'</div>':'';
+    return '<div style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+i.f[1]+'</b><span class="muted">'+n1(i.a)+' → <b style="color:var(--text)">'+n1(i.c)+'</b> → meta '+n1(i.t)+i.f[2]+'</span></div><div class="gbar'+(i.done?' ok':'')+'"><i style="width:'+Math.round(i.pct)+'%"></i></div><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.82rem"><b>'+Math.round(i.pct)+'%</b><span class="muted">'+st+tag+'</span></div>'+dl+'</div>'}).join('');
+  return '<h3 style="'+H3S+'">Mis metas</h3>'+(body||'<div class="muted">Tu entrenador aún no te ha puesto metas.</div>')}
+function metasAdmin(m,pr){
+  return '<h3 style="'+H3S+'">Metas</h3><div class="pgrid"><div><label>Medida</label><select id="gk">'+FIELDS.map(f=>'<option value="'+f[0]+'">'+f[1]+' ('+f[2]+')</option>').join('')+'</select></div><div><label>Objetivo</label><input id="gt" type="number" min="0" step="0.1"></div><div><label>Fecha límite</label><input id="gd" type="date"></div></div>'+
+  '<button class="btn" id="ggo" style="margin-top:12px">Guardar meta</button><div class="err" id="gerr"></div>'+
+  ((m.goals||[]).map(g=>{const i=goalInfo(pr,g);return '<div class="row"><span>'+i.f[1]+' → '+n1(g.t)+i.f[2]+(g.dl?'<br><small>hasta '+fmt(g.dl)+'</small>':'')+'</span><b style="font-weight:600;font-size:.82rem">'+(i.none?'sin mediciones':Math.round(i.pct)+'%')+' <button class="gdel" data-k="'+esc(g.k)+'" style="border:0;background:none;color:var(--bad);cursor:pointer">✕</button></b></div>'}).join('')||'<div class="muted">Aún no hay metas.</div>')}
+
 function renderProgModal(m){
   const pr=sortP(m);$('modal').classList.remove('hidden');
   $('mb').innerHTML='<h3 style="margin:0 0 4px;font-size:1.2rem">'+esc(m.name)+' · Progreso</h3><div class="muted">'+esc(m.code)+' · registra peso y medidas</div>'+
@@ -349,11 +397,16 @@ function renderProgModal(m){
   FIELDS.map(f=>'<div><label>'+f[1]+' ('+f[2]+')</label><input id="p_'+f[0]+'" type="number" min="0" step="0.1"></div>').join('')+'</div>'+
   '<label>Nota (opcional)</label><input id="pn" placeholder="ej. objetivo: bajar cintura">'+
   '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn" id="pgo">Guardar medición</button><button class="btn ghost" id="rx">Cerrar</button></div><div class="err" id="perr"></div>'+
-  '<h3 style="margin:18px 0 8px;font-size:.76rem;text-transform:uppercase;color:var(--muted)">Medidas corporales</h3>'+bodyChart(pr)+
+  '<h3 style="margin:18px 0 8px;font-size:.76rem;text-transform:uppercase;color:var(--muted)">Medidas corporales</h3>'+bodyChart(pr)+metasAdmin(m,pr)+evoHtml(pr,m)+
   '<h3 style="margin:18px 0 8px;font-size:.76rem;text-transform:uppercase;color:var(--muted)">Historial</h3>'+
   (pr.slice().reverse().map(e=>'<div class="row"><span>'+fmt(e.d)+(e.n?'<br><small>'+esc(e.n)+'</small>':'')+'</span><b style="font-weight:600;font-size:.82rem">'+FIELDS.filter(f=>e[f[0]]!=null).map(f=>esc(f[1])+' '+esc(e[f[0]])+f[2]).join(' · ')+' <button class="pdel" data-d="'+esc(e.d)+'" style="border:0;background:none;color:var(--bad);cursor:pointer">✕</button></b></div>').join('')||'<div class="muted">Aún no hay mediciones.</div>');
   $('rx').onclick=()=>{modal=null;$('modal').classList.add('hidden')};
-  wireBody($('mb'));$('phs').onclick=async()=>{try{await updateDoc(doc(db,'members',m.uid),{height:parseFloat($('ph').value)||0})}catch(x){fail(x)}};
+  wireBody($('mb'));wireEvo($('mb'),pr,m);
+  $('ggo').onclick=async()=>{const k=$('gk').value,t=parseFloat($('gt').value);if(isNaN(t)){$('gerr').textContent='Escribe el objetivo.';return}
+    const g={k,t};if($('gd').value)g.dl=$('gd').value;
+    try{await updateDoc(doc(db,'members',m.uid),{goals:[...(m.goals||[]).filter(x=>x.k!==k),g]})}catch(x){fail(x)}};
+  $('mb').querySelectorAll('.gdel').forEach(b=>b.onclick=async()=>{try{await updateDoc(doc(db,'members',m.uid),{goals:(m.goals||[]).filter(x=>x.k!==b.dataset.k)})}catch(x){fail(x)}});
+  $('phs').onclick=async()=>{try{await updateDoc(doc(db,'members',m.uid),{height:parseFloat($('ph').value)||0})}catch(x){fail(x)}};
   $('pgo').onclick=async()=>{
     const e={d:$('pd').value||TODAY};
     FIELDS.forEach(f=>{const v=$('p_'+f[0]).value;if(v!==''&&!isNaN(Number(v)))e[f[0]]=Number(v)});
@@ -376,8 +429,8 @@ function renderProg(m){
   const rows=pr.slice().reverse().map(p=>'<tr><td>'+fmt(p.d)+'</td>'+cols.map(f=>'<td>'+(p[f[0]]!=null?esc(p[f[0]]):'—')+'</td>').join('')+'</tr>').join('');
   const tot='<tr class="tot"><td>Cambio total</td>'+cols.map(f=>{const v=pr.filter(p=>p[f[0]]!=null).map(p=>Number(p[f[0]]));if(v.length<2)return '<td>—</td>';const d=v[v.length-1]-v[0];return '<td>'+(d>0?'+':'')+d.toFixed(1)+'</td>'}).join('')+'</tr>';
   el.innerHTML='<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px">'+cards+'</div>'+
-   '<h3 style="margin:8px 0">Mis medidas</h3>'+bodyChart(pr)+'<div class="muted" style="text-align:center;margin-top:6px">Comparado con tu primera medición</div>'+
-   '<h3 style="margin:18px 0 6px">Mediciones</h3><div class="tw"><table class="pt"><thead><tr><th>Fecha</th>'+cols.map(f=>'<th>'+f[1]+' ('+f[2]+')</th>').join('')+'</tr></thead><tbody>'+rows+tot+'</tbody></table></div>';wireBody(el)}
+   goalsSection(m,pr)+evoHtml(pr,m)+'<h3 style="'+H3S+'">Mis medidas</h3>'+bodyChart(pr)+'<div class="muted" style="text-align:center;margin-top:6px">Comparado con tu primera medición</div>'+
+   '<h3 style="margin:18px 0 6px">Mediciones</h3><div class="tw"><table class="pt"><thead><tr><th>Fecha</th>'+cols.map(f=>'<th>'+f[1]+' ('+f[2]+')</th>').join('')+'</tr></thead><tbody>'+rows+tot+'</tbody></table></div>';wireBody(el);wireEvo(el,pr,m)}
 
 /* ---------- Socio ---------- */
 function renderMember(){
