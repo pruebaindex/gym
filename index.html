@@ -4,15 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>IronPulse Gym · Portal</title>
-<link rel="manifest" href="manifest.webmanifest">
 <script>
+(function(){
+  function draw(n){var c=document.createElement('canvas');c.width=c.height=n;var x=c.getContext('2d'),k=n/512,g=x.createLinearGradient(0,0,n,n);g.addColorStop(0,'#ff8a3d');g.addColorStop(1,'#e8590c');x.fillStyle=g;x.fillRect(0,0,n,n);x.fillStyle='#fff';x.strokeStyle='#fff';x.lineWidth=10*k;x.lineJoin='round';x.beginPath();[[292,84],[150,290],[244,290],[214,430],[364,214],[268,214]].forEach(function(p,i){i?x.lineTo(p[0]*k,p[1]*k):x.moveTo(p[0]*k,p[1]*k)});x.closePath();x.fill();x.stroke();return c.toDataURL('image/png')}
+  var base=location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/,''),i192=draw(192),i512=draw(512);
+  var m={name:'IronPulse Gym',short_name:'IronPulse',description:'Portal del socio y panel del personal de IronPulse Gym',lang:'es',id:base,start_url:base,scope:base,display:'standalone',orientation:'portrait',background_color:'#0e1013',theme_color:'#e8590c',icons:[{src:i192,sizes:'192x192',type:'image/png',purpose:'any'},{src:i512,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+  function add(rel,href,type){var l=document.createElement('link');l.rel=rel;l.href=href;if(type)l.type=type;document.head.appendChild(l)}
+  add('manifest','data:application/manifest+json;charset=utf-8,'+encodeURIComponent(JSON.stringify(m)));
+  add('icon',i192,'image/png');add('apple-touch-icon',draw(180));
+})();
 window.__dip=null;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__dip=e});
 if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})});
 </script>
 <meta name="theme-color" content="#e8590c">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="IronPulse">
