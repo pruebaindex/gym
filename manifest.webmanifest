@@ -1,14 +1,14 @@
 {
-  "name": "IronPulse Gym",
-  "short_name": "IronPulse",
-  "description": "Portal del socio y panel del personal de IronPulse Gym",
+  "name": "Evolution Fitness",
+  "short_name": "Evolution",
+  "description": "Portal del socio y panel del personal de Evolution Fitness",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0e1013",
-  "theme_color": "#e8590c",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "icons": [
     {
       "src": "icon-192.png",
