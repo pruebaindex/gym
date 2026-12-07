@@ -26,9 +26,9 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.5px}
 .logo i{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;font-style:normal;overflow:hidden}.logo i img{width:100%;height:100%;object-fit:cover}
 #login{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
-.hero{background:linear-gradient(160deg,#000,#222);color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:space-between;gap:30px}
-.hero h1{font-size:2.6rem;line-height:1.1;margin:0 0 14px}.hero h1 span{color:var(--brand2)}
-.hero p{color:#bbb;max-width:420px}
+.hero{background:#fff;color:#111;padding:48px;display:flex;flex-direction:column;justify-content:space-between;gap:30px}
+.hero h1{font-size:2.6rem;line-height:1.1;margin:0 0 14px}.hero h1 span{color:#666}
+.hero p{color:#555;max-width:420px}
 .formwrap{display:grid;place-items:center;padding:32px}
 .form{width:100%;max-width:380px}
 .form h2{margin:0 0 4px;font-size:1.6rem}.sub{color:var(--muted);margin:0 0 14px}
@@ -87,11 +87,11 @@ td small{color:var(--muted)}
 <section id="login">
   <div class="hero">
     <div class="logo"><i><img src="icon-192.png" alt=""></i> EVOLUTION FITNESS</div>
-    <div><h1>Tu progreso,<br><span>bajo control.</span></h1><p>Los socios consultan su suscripción. El personal registra socios, pagos y asistencias.</p></div>
-    <div class="muted" style="color:#bbb">Portal oficial · Evolution Fitness</div>
+    <div><h1>Tu progreso,<br><span>bajo control.</span></h1><p>Los clientes consultan su suscripción. El personal registra clientes, pagos y asistencias.</p></div>
+    <div class="muted" style="color:#666">Portal oficial · Evolution Fitness</div>
   </div>
   <div class="formwrap"><div class="form">
-    <h2>Iniciar sesión</h2><p class="sub">Socios: tu usuario. Personal: tu correo.</p>
+    <h2>Iniciar sesión</h2><p class="sub">Clientes: tu usuario. Personal: tu correo.</p>
     <label for="u">Usuario o correo</label><input id="u" autocomplete="username" placeholder="ej. carlos">
     <label for="p">Contraseña</label><input id="p" type="password" autocomplete="current-password">
     <button class="btn full" id="go">Entrar</button>
@@ -105,16 +105,16 @@ td small{color:var(--muted)}
 <section id="admin" class="hidden">
   <header><div class="logo"><i><img src="icon-192.png" alt=""></i> PANEL DEL PERSONAL</div><div class="who"><button class="instb">📲 Instalar app</button><button class="out">Cerrar sesión</button></div></header>
   <main>
-    <h2 class="t">Gestión de socios</h2><div class="muted">Registra socios, cobra renovaciones y controla vencimientos.</div>
+    <h2 class="t">Gestión de clientes</h2><div class="muted">Registra clientes, cobra renovaciones y controla vencimientos.</div>
     <div class="grid">
-      <div class="card s3"><h3>Socios activos</h3><div class="big" id="k1">0</div></div>
+      <div class="card s3"><h3>Clientes activos</h3><div class="big" id="k1">0</div></div>
       <div class="card s3"><h3>Por vencer (7 días)</h3><div class="big" id="k2" style="color:var(--warn)">0</div></div>
       <div class="card s3"><h3>Vencidos</h3><div class="big" id="k3" style="color:var(--bad)">0</div></div>
       <div class="card s3"><h3>Ingresos del mes</h3><div class="big" id="k4">$0</div></div>
     </div>
-    <div class="bar"><input id="q" placeholder="Buscar por nombre, usuario o código…"><button class="btn" id="nb">+ Nuevo socio</button></div>
+    <div class="bar"><input id="q" placeholder="Buscar por nombre, usuario o código…"><button class="btn" id="nb">+ Nuevo cliente</button></div>
     <div class="card hidden" id="nf" style="margin-top:16px">
-      <h3>Registrar nuevo socio</h3>
+      <h3>Registrar nuevo cliente</h3>
       <div class="fgrid">
         <div><label>Nombre completo</label><input id="nn"></div>
         <div><label>Usuario</label><input id="nu" placeholder="sin espacios"></div>
@@ -125,13 +125,13 @@ td small{color:var(--muted)}
         <div><label>Método de pago</label><select id="nmt"></select></div>
         <div><label>Fecha de inicio</label><input id="ns" type="date"></div>
       </div>
-      <button class="btn" id="ns2" style="margin-top:16px">Guardar socio</button>
+      <button class="btn" id="ns2" style="margin-top:16px">Guardar cliente</button>
       <div class="err" id="ferr"></div>
     </div>
     <div class="card" style="margin-top:16px"><div class="tw"><table>
-      <thead><tr><th>Socio</th><th>Plan</th><th>Vence</th><th>Días</th><th>Estado</th><th>Acciones</th></tr></thead>
+      <thead><tr><th>Cliente</th><th>Plan</th><th>Vence</th><th>Días</th><th>Estado</th><th>Acciones</th></tr></thead>
       <tbody id="tb"></tbody></table></div>
-      <div id="empty" class="muted hidden" style="padding:16px 4px">Aún no hay socios registrados. Usa “+ Nuevo socio”.</div>
+      <div id="empty" class="muted hidden" style="padding:16px 4px">Aún no hay clientes registrados. Usa “+ Nuevo cliente”.</div>
     </div>
   </main>
 </section>
@@ -172,7 +172,7 @@ const firebaseConfig = {
   appId: "1:808897471637:web:e796a3df5ce87af38da79c"
 };
 const ADMIN_EMAIL = "ivanantequera8@gmail.com";   // el correo del administrador (el mismo de Firebase)
-const DOMAIN = "@ironpulse.gym";            // los socios entran con usuario; internamente es usuario@ironpulse.gym
+const DOMAIN = "@ironpulse.gym";            // los clientes entran con usuario; internamente es usuario@ironpulse.gym
 /* ============================================================ */
 
 const $=i=>document.getElementById(i),DAY=864e5,T=new Date();T.setHours(0,0,0,0);
@@ -192,7 +192,7 @@ if(firebaseConfig.apiKey.startsWith('PEGA')){$('setup').classList.remove('hidden
 let auth,db,sec;
 if(!firebaseConfig.apiKey.startsWith('PEGA')){
   const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
-  // segunda conexión: sirve para crear cuentas de socios sin cerrar la sesión del administrador
+  // segunda conexión: sirve para crear cuentas de clientes sin cerrar la sesión del administrador
   sec=getAuth(initializeApp(firebaseConfig,'secundaria'));
 }
 let members=[],me=null,unsub=null,q='',armed=null,modal=null,isAdmin=false,mmode='pay';
@@ -383,17 +383,17 @@ function renderProg(m){
    goalsSection(m,pr)+evoHtml(pr,m)+
    '<h3 style="margin:18px 0 6px">Mediciones</h3><div class="tw"><table class="pt"><thead><tr><th>Fecha</th>'+cols.map(f=>'<th>'+f[1]+' ('+f[2]+')</th>').join('')+'</tr></thead><tbody>'+rows+tot+'</tbody></table></div>';wireEvo(el,pr,m)}
 
-/* ---------- Socio ---------- */
+/* ---------- Cliente ---------- */
 function renderMember(){
   const ok=!!me;$('mg').classList.toggle('hidden',!ok);$('nodata').classList.toggle('hidden',ok);
   if(!ok){$('hi').textContent='Hola 👋';$('hs').textContent='';$('hn').textContent='';$('al').innerHTML='';return}
   const m=me,s=st(m),total=Math.max(1,diff(m.end,m.start));
-  $('hn').textContent=m.name;$('hi').textContent='Hola, '+m.name.split(' ')[0]+' 👋';$('hs').textContent='Socio '+m.code+' · hoy es '+fmt(TODAY);
+  $('hn').textContent=m.name;$('hi').textContent='Hola, '+m.name.split(' ')[0]+' 👋';$('hs').textContent='Cliente '+m.code+' · hoy es '+fmt(TODAY);
   $('left').textContent=Math.max(0,s.l);$('bd').textContent=s.t;$('bd').className='badge '+s.c;$('pl').textContent='Plan '+m.plan;$('rg').textContent=fmt(m.start)+' → '+fmt(m.end);
   const arc=$('arc');arc.style.stroke=s.col;setTimeout(()=>arc.style.strokeDashoffset=339.3*(1-Math.min(1,Math.max(0,s.l)/total)),60);
   $('al').innerHTML=s.l<0?'<div class="alert b-bad">Tu suscripción venció hace '+(-s.l)+' día(s). Renueva en recepción para volver a entrenar.</div>':s.l<=7?'<div class="alert b-warn">Tu suscripción vence en '+s.l+' día(s). ¡Renueva a tiempo!</div>':'';
   const pays=m.pays||[],last=pays[0],visits=m.visits||[];
-  $('det').innerHTML=[['Número de socio',m.code],['Plan',m.plan],['Último pago',last?money(last.a)+' · '+last.m:'—'],['Inicio',fmt(m.start)],['Vencimiento',fmt(m.end)],['Días del plan',total],['Entrenador',m.trainer]].map(r=>'<div class="row"><span>'+r[0]+'</span><b>'+esc(r[1])+'</b></div>').join('');
+  $('det').innerHTML=[['Número de cliente',m.code],['Plan',m.plan],['Último pago',last?money(last.a)+' · '+last.m:'—'],['Inicio',fmt(m.start)],['Vencimiento',fmt(m.end)],['Días del plan',total],['Entrenador',m.trainer]].map(r=>'<div class="row"><span>'+r[0]+'</span><b>'+esc(r[1])+'</b></div>').join('');
   let h='';['L','M','M','J','V','S','D'].forEach(x=>h+='<div class="hd">'+x+'</div>');
   let f=D(add(TODAY,-27)).getDay();f=f===0?6:f-1;for(let k=0;k<f;k++)h+='<div style="background:none"></div>';
   let n=0;for(let i=-27;i<=0;i++){const d=add(TODAY,i),on=visits.includes(d);if(on)n++;h+='<div class="'+(on?'on':'')+'">'+D(d).getDate()+'</div>'}

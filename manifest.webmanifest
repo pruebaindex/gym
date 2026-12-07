@@ -1,7 +1,7 @@
 {
   "name": "Evolution Fitness",
   "short_name": "Evolution",
-  "description": "Portal del socio y panel del personal de Evolution Fitness",
+  "description": "Portal del cliente y panel del personal de Evolution Fitness",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
